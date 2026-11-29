@@ -24,12 +24,12 @@ fn main() {
     let index = core::repo::fetch_index(&url).expect("repo fetch failed");
     println!("[ok] repo   : {} ({} mod(s))", url, index.mods.len());
 
-    // 3. install the sanity-check mod
+    // 3. install the color mod
     let entry = index
         .mods
         .iter()
-        .find(|m| m.id == "snaptic_modloader_hello")
-        .expect("hello mod missing from index");
+        .find(|m| m.id == "anon_color")
+        .expect("anon_color mod missing from index");
     let inst = core::mods::install(&url, entry).expect("install failed");
     println!("[ok] install: {} v{} (enabled={})", inst.id, inst.version, inst.enabled);
 

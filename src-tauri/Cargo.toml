@@ -1,6 +1,6 @@
 [package]
 name = "snaptic-modloader"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 description = "SNAPTIC Modloader — a Modrinth-style desktop launcher for SNAPTIC (demo, Steam app 5273300)"
 default-run = "snaptic-modloader"

@@ -3,6 +3,12 @@
    Source: features/windows/_shared/window_control.tscn,
    ui/windows_screen/{windows_screen,taskbar_icon}.tscn,
    ui/_shared/themes/window_theme.tres (Arimo, periwinkle text)
+
+   Rendering truth (verified by decoding the textures): the game's
+   "borders" are four corner ornaments only — window_border_outer.png
+   has a fully transparent middle — and the visible window fill is the
+   content ColorRect #3A3A5D. Never use CSS border-image for these:
+   slices at half the texture are degenerate and render as blocks.
    ============================================================ */
 
 @font-face {
@@ -11,22 +17,27 @@
 }
 
 :root {
-  --body: #282828;        /* StyleBoxFlat_wh5ia — window interior */
-  --content: #3a3a5d;     /* the game's ColorRect 0.229/0.228/0.364 */
-  --ink: #9696ff;         /* Label font_color 0.588/0.588/1 */
-  --outline: #d8d8d8;     /* Label font_outline_color */
+  --win-bg: #3a3a5d;      /* content ColorRect (0.229, 0.228, 0.364) */
+  --body: #282828;        /* StyleBoxFlat_wh5ia */
+  --ink: #9696ff;         /* Label font_color (0.588, 0.588, 1) */
+  --outline: #d8d8d8;      /* Label font_outline_color */
   --title: #ffffff;       /* Title RichTextLabel default_color */
   --term: #17171f;
+  --line: #4a4a77;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
+
 body {
   display: flex; flex-direction: column;
-  background: var(--body);
-  /* window_border_outer.png: 34x34, texture margins 17 → 9-slice frame */
-  border: 17px solid transparent;
-  border-image: url("assets/chrome/window_border_outer.png") 17 fill / 17px stretch;
+  /* window body + the four corner ornaments, exactly like the game composes them */
+  background:
+    url("assets/chrome/corner-tl.png") left top no-repeat,
+    url("assets/chrome/corner-tr.png") right top no-repeat,
+    url("assets/chrome/corner-bl.png") left bottom no-repeat,
+    url("assets/chrome/corner-br.png") right bottom no-repeat,
+    var(--win-bg);
   font: 12px/1.45 "Arimo", Tahoma, sans-serif;
   color: var(--ink);
   user-select: none;
@@ -47,13 +58,12 @@ body {
 #titlebar {
   height: 28px; flex: 0 0 28px;
   display: flex; align-items: flex-end;
-  padding: 0 0 0 0;
   position: relative;
 }
 #move-area {
   flex: 1; height: 28px;
   display: flex; align-items: flex-end; gap: 4px;
-  padding: 0 0 2px 1px;
+  padding: 0 0 2px 2px;
   cursor: default;
 }
 #titlebar-logo { height: 14px; max-width: 110px; object-fit: contain; }
@@ -84,7 +94,7 @@ body {
 #desktop {
   flex: 1; position: relative; overflow: hidden;
   background:
-    linear-gradient(rgba(10, 14, 26, .45), rgba(10, 14, 26, .45)),
+    linear-gradient(rgba(10, 14, 26, .35), rgba(10, 14, 26, .35)),
     url("assets/background.jpg") center / cover no-repeat,
     #10141f;
 }
@@ -92,10 +102,13 @@ body {
 /* ---------- in-app windows: the WindowControl port ---------- */
 .appwin {
   position: absolute; min-width: 280px;
-  background: var(--body);
-  border: 17px solid transparent;
-  border-image: url("assets/chrome/window_border_outer.png") 17 fill / 17px stretch;
-  box-shadow: 8px 8px 0 rgba(0, 0, 0, .5);   /* the game's +8/+8 shadow panel */
+  background:
+    url("assets/chrome/corner-tl.png") left top no-repeat,
+    url("assets/chrome/corner-tr.png") right top no-repeat,
+    url("assets/chrome/corner-bl.png") left bottom no-repeat,
+    url("assets/chrome/corner-br.png") right bottom no-repeat,
+    var(--win-bg);
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, .5);   /* the game's +8/+8 shadow */
   display: flex; flex-direction: column;
 }
 #win-main { left: 14px; top: 10px; width: 470px; }
@@ -105,7 +118,7 @@ body {
 .appwin-title {
   height: 28px; flex: 0 0 28px;
   display: flex; align-items: flex-end; gap: 4px;
-  padding: 0 0 2px 1px;
+  padding: 0 0 2px 2px;
   position: relative; cursor: default;
 }
 .appwin-title span:last-of-type {
@@ -130,19 +143,23 @@ body {
 .appwin-min:active { background-image: url("assets/chrome/Minimize/pressed.png"); }
 .appwin-x:active   { background-image: url("assets/chrome/X/pressed.png"); }
 
-/* inner frame: window_border_inner.png 8x8, margins 4, expand 3 */
+/* content area: the game's inner frame = tiny glyphs at the corners */
 .appwin-body {
   flex: 1; overflow: auto;
   margin: 0 16px 16px;
-  padding: 9px;         /* 4px slice + inner margin, like InnerFrame */
-  border: 4px solid transparent;
-  border-image: url("assets/chrome/window_border_inner.png") 4 fill / 4px stretch;
+  padding: 9px;
+  background:
+    url("assets/chrome/window_border_inner.png") left top no-repeat,
+    url("assets/chrome/window_border_inner.png") right top no-repeat,
+    url("assets/chrome/window_border_inner.png") left bottom no-repeat,
+    url("assets/chrome/window_border_inner.png") right bottom no-repeat,
+    transparent;
 }
 .collapsed .appwin-body { display: none; }
 
 /* ---------- content, in the game's palette ---------- */
 .content-panel {
-  background: var(--content);
+  background: var(--body);
   padding: 8px 10px; margin-bottom: 10px;
 }
 .row { display: flex; gap: 10px; padding: 2px 0; }
@@ -152,13 +169,12 @@ body {
 .actions { display: flex; gap: 8px; margin-bottom: 8px; }
 .danger-row { display: flex; justify-content: flex-end; }
 
-/* buttons in the window_border_inner style, periwinkle text */
 .gbtn {
   font: 12px/1.2 "Arimo", Tahoma, sans-serif;
   color: var(--ink);
   background: var(--body);
-  border: 4px solid transparent;
-  border-image: url("assets/chrome/window_border_inner.png") 4 fill / 4px stretch;
+  border: 1px solid var(--line);
+  box-shadow: inset 1px 1px 0 #52527d, inset -1px -1px 0 #20203a;
   padding: 6px 10px; cursor: pointer;
 }
 .gbtn:hover { filter: brightness(1.25); }
@@ -171,7 +187,7 @@ body {
 
 #env-warn { margin-top: 8px; }
 .warn {
-  background: var(--content); color: var(--ink);
+  background: var(--body); color: var(--ink);
   padding: 6px 8px; margin-top: 6px;
 }
 
@@ -180,14 +196,13 @@ body {
 #repo-url {
   flex: 1; font: 11px "Arimo", monospace; color: var(--ink);
   background: var(--term); padding: 5px 6px;
-  border: 4px solid transparent;
-  border-image: url("assets/chrome/window_border_inner.png") 4 fill / 4px stretch;
+  border: 1px solid var(--line);
   user-select: text;
 }
 
 #mods-list { overflow: auto; }
 .modrow {
-  background: var(--content);
+  background: var(--body);
   padding: 8px 10px; margin-bottom: 8px;
 }
 .modrow .top { display: flex; align-items: baseline; gap: 8px; }
@@ -242,13 +257,15 @@ body {
 .taskbtn {
   width: 48px; height: 48px;
   border: 0; padding: 0; cursor: pointer;
-  background: var(--body);
+  background:
+    url("assets/chrome/corner-tl.png") left top no-repeat,
+    url("assets/chrome/corner-tr.png") right top no-repeat,
+    url("assets/chrome/corner-bl.png") left bottom no-repeat,
+    url("assets/chrome/corner-br.png") right bottom no-repeat,
+    var(--body);
   display: flex; align-items: center; justify-content: center;
-  /* taskbar_icon.tscn: window_border_outer 9-slice */
-  border: 6px solid transparent;
-  border-image: url("assets/chrome/window_border_outer.png") 17 fill / 6px stretch;
 }
-.taskbtn:hover { filter: brightness(0.77); }          /* the game's gray hover modulate */
+.taskbtn:hover { filter: brightness(0.77); }   /* the game's gray hover modulate */
 .taskbtn:active { filter: brightness(0.6); }
 .taskbtn img { height: 24px; max-width: 28px; object-fit: contain; }
 .taskbtn .glyph { color: var(--title); font-size: 13px; }

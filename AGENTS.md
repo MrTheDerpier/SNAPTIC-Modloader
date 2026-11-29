@@ -73,15 +73,23 @@ The UI is a faithful port of the in-game window system, built from the
 decompiled project (kept in `data/project`, do not commit its assets wholesale —
 the chrome set below is the sanctioned extract):
 
-- `features/windows/_shared/window_control.tscn` — window anatomy:
-  17px 9-slice `window_border_outer.png` frame, `#282828` interior, 28px title
-  bar (icon + 4px gap + white bottom-aligned title, image buttons hugging the
-  top edge: Minimize 20×18, Maximize 16×18, X 43×18, normal/hover/pressed),
-  4px `window_border_inner.png` frame around content, +8/+8 drop shadow
+- `features/windows/_shared/window_control.tscn` — window anatomy. **Decoding
+  the textures proved the "borders" are four corner ornaments only**
+  (`window_border_outer.png` has a fully transparent middle; the 512×512
+  `window_mockup.png` is transparent except corner marks), and the visible
+  window fill is the content ColorRect **#3A3A5D**. Render corners as four
+  positioned background images over the fill — **never `border-image`**,
+  whose slices at ≥ half the texture are degenerate and render as opaque
+  blocks (v0.1.2 shipped that bug). Title bar: 28px, icon + 4px gap + white
+  bottom-aligned Arimo title, image buttons hugging the top edge
+  (Minimize 20×18, Maximize 16×18, X 43×18, normal/hover/pressed states).
+  Inner frame = `window_border_inner.png` glyphs at the content corners.
+  Drop shadow: hard +8/+8, 50% black.
 - `ui/windows_screen/windows_screen.tscn` — 48px taskbar, translucent
-  `menu_button.png` strip @ 49% alpha, right-aligned 48×48 icon buttons
+  `menu_button.png` strip @ 49% alpha (cropped to `taskbar_strip.png`),
+  right-aligned 48×48 icon buttons with corner ornaments + dim-on-hover
 - `ui/_shared/themes/window_theme.tres` — Arimo font, periwinkle `#9696FF`
-  text with 1px `#D8D8D8` outline, content panels `#3A3A5D`
+  text with 1px `#D8D8D8` outline, content panels `#282828`
 
 Chrome assets live in `src/assets/chrome/`; change them only to track a new
 game build's art.

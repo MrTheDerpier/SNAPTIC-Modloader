@@ -71,7 +71,8 @@ pub fn save_config(cfg: &Config) -> Result<(), String> {
     fs::write(p, s).map_err(|e| e.to_string())
 }
 
-/// Default mod repo: the local skeleton if present, else a placeholder to edit in the UI.
+/// Default mod repo: the hosted manifest (raw file, not the HTML page),
+/// falling back to a local checkout if present.
 pub fn effective_repo_url(cfg: &Config) -> String {
     if let Some(u) = &cfg.repo_url {
         if !u.trim().is_empty() {
@@ -82,7 +83,7 @@ pub fn effective_repo_url(cfg: &Config) -> String {
     if local.exists() {
         return format!("file://{}", local.display());
     }
-    "https://example.com/SNAPTIC-modloader-mods/index.json".to_string()
+    "https://raw.githubusercontent.com/MrTheDerpier/SNAPTIC-modloader-mods/main/index.json".to_string()
 }
 
 /// `true` if the game has already been decompiled into the launcher's data dir.
