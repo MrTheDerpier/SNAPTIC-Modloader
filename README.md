@@ -99,6 +99,7 @@ The bundled `snaptic_modloader_hello` mod is a pipeline sanity check.
 
 - [x] Core pipeline (detect/decompile/repo/install/launch) — built and tested
 - [x] Frontend Y2K desktop shell
-- [ ] GUI compile — blocked on `libwebkit2gtk-4.1-dev` (needs sudo apt)
-- [ ] Launch under Wine (wine not installed on this machine yet)
-- [ ] Bundlers: NSIS / deb / AppImage (M5)
+- [x] GUI compiles (Linux verified end-to-end)
+- [x] Bundlers: AppImage/deb/rpm (Linux), NSIS setup (Windows), universal dmg (macOS) via CI
+- [ ] Launch under Wine — testing on a separate Bazzite machine
+- [ ] Auto-updater, profiles UI (M4+ polish)

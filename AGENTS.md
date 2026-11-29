@@ -72,8 +72,12 @@ a GDPatch mod: `gdpatch_mod.toml` (required), optional `patcher.lua` and
 
 Pushing a tag (`v*`) triggers `.github/workflows/release.yml` — a 3-OS matrix
 (ubuntu-22.04, windows-latest, macos-latest) that attaches AppImage/deb/rpm,
-NSIS setup `.exe`, and `.dmg` to the GitHub release. **Never tag until the
-local GUI build compiles.**
+NSIS setup `.exe`, and a universal `.dmg` to the GitHub release. **Never tag
+until `cargo tauri build` passes locally — bundling is a separate step from
+`cargo build`** (v0.1.0 failed on all three bundlers over icons even though
+the Rust build was green: Windows `tauri-build` requires `icons/icon.ico`,
+macOS needs `icons/icon.icns`; keep the full icon set in `src-tauri/icons/`
+in sync). Bundles land in the **workspace-root `target/`**, not `src-tauri/target`.
 
 ## SNAPTIC facts (verified against the real demo)
 
