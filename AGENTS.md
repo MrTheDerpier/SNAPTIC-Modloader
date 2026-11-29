@@ -78,6 +78,9 @@ until `cargo tauri build` passes locally — bundling is a separate step from
 the Rust build was green: Windows `tauri-build` requires `icons/icon.ico`,
 macOS needs `icons/icon.icns`; keep the full icon set in `src-tauri/icons/`
 in sync). Bundles land in the **workspace-root `target/`**, not `src-tauri/target`.
+**Bump `version` in `src-tauri/tauri.conf.json` before tagging** — installer
+filenames come from the config, not the tag (v0.1.1 shipped artifacts labeled
+0.1.0 until the assets were renamed by hand).
 
 ## SNAPTIC facts (verified against the real demo)
 
