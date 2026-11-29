@@ -17,6 +17,7 @@ jobs:
           - platform: ubuntu-22.04
           - platform: windows-latest
           - platform: macos-latest
+            args: "--target universal-apple-darwin"
     runs-on: ${{ matrix.platform }}
 
     steps:
@@ -24,6 +25,10 @@ jobs:
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Add macOS targets (universal build)
+        if: matrix.platform == 'macos-latest'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
@@ -44,7 +49,7 @@ jobs:
         run: cargo install tauri-cli --version "^2"
 
       - name: Build bundles
-        run: cargo tauri build
+        run: cargo tauri build ${{ matrix.args }}
 
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
@@ -56,9 +61,12 @@ jobs:
 
             A Modrinth-style desktop launcher for SNAPTIC (demo: Steam app 5273300, Godot 4.7.1).
 
-            - **Windows** — `SNAPTIC-Modloader_<version>_x64-setup.exe` (NSIS installer)
+            - **Windows** — `SNAPTIC-Modloader_<version>_x64-setup.exe` (NSIS installer).
+              WebView2 is preinstalled on Win10/11; the installer downloads it if missing.
             - **Linux** — `.AppImage`, `.deb`, `.rpm`, and the raw binary
-            - **macOS** — `.dmg` (Apple Silicon)
+            - **macOS** — `.dmg` (universal: Intel + Apple Silicon). Unsigned build:
+              first launch needs right-click → Open, or
+              `xattr -d com.apple.quarantine /Applications/SNAPTIC-Modloader.app`
 
             ### Linux cheat sheet
             Only host dependency: `webkit2gtk-4.1`. Best artifact per family:
@@ -88,5 +96,6 @@ jobs:
             src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/rpm/*.rpm
             src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/SNAPTIC-Modloader

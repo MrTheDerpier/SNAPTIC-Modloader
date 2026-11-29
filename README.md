@@ -35,6 +35,21 @@ SNAPTIC-Modloader/
 First clone: run `sh tools/fetch-tools.sh` once to populate `tools/bin/`
 (gore, GDRE Tools, gdpatch_loader.dll — binaries are not committed).
 
+### Windows
+
+- Download `SNAPTIC-Modloader_<version>_x64-setup.exe` from Releases and run it.
+- Needs WebView2 — preinstalled on Windows 10/11; if it's missing, the installer
+  downloads it automatically. 64-bit Windows 10+ recommended.
+
+### macOS
+
+- Download the `.dmg`, drag **SNAPTIC Modloader** into Applications.
+- **First launch:** the build is unsigned (no Apple Developer ID), so Gatekeeper
+  will complain — right-click the app → **Open** → Open. Or clear the quarantine
+  flag once: `xattr -d com.apple.quarantine /Applications/SNAPTIC-Modloader.app`.
+- **Apple Silicon only in v0.1.0**; universal (Intel + Apple Silicon) builds
+  ship from the next release.
+
 ### Linux distro cheat sheet
 
 The only host dependency is `webkit2gtk-4.1` (+ GTK3, present everywhere). Pick your flavor:
