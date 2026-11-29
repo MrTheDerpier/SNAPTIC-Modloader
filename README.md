@@ -35,6 +35,17 @@ SNAPTIC-Modloader/
 First clone: run `sh tools/fetch-tools.sh` once to populate `tools/bin/`
 (gore, GDRE Tools, gdpatch_loader.dll — binaries are not committed).
 
+### Bazzite / Steam Deck / other immutable distros
+
+- Use the **AppImage** from Releases (the `.deb` is Debian-only; the `.rpm`
+  exists but layering it via `rpm-ostree` requires a reboot).
+- If the AppImage won't start, the host is missing webkit2gtk — fix once with:
+  `rpm-ostree install webkit2gtk4.1` then reboot, or run it inside a
+  Distrobox (`distrobox create` → `distrobox enter` → run from there).
+- Game not launching modded? If there's no `wine` in PATH (Proton-only setups),
+  launch via Steam instead with launch options:
+  `WINEDLLOVERRIDES="winmm=n,b" %command%`
+
 Needs the Rust toolchain (`rustup`) and, on Linux, the Tauri system deps:
 
 ```sh

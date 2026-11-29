@@ -57,8 +57,14 @@ jobs:
             A Modrinth-style desktop launcher for SNAPTIC (demo: Steam app 5273300, Godot 4.7.1).
 
             - **Windows** — `SNAPTIC-Modloader_<version>_x64-setup.exe` (NSIS installer)
-            - **Linux** — `.AppImage`, `.deb`, and the raw binary
+            - **Linux** — `.AppImage`, `.deb`, `.rpm`, and the raw binary
             - **macOS** — `.dmg` (Apple Silicon)
+
+            ### Bazzite / Steam Deck / immutable distros
+            Use the **AppImage**. If it won't start, the host lacks webkit2gtk:
+            `rpm-ostree install webkit2gtk4.1` + reboot (or run via Distrobox).
+            Proton-only setups (no `wine` in PATH): launch the game via Steam
+            with `WINEDLLOVERRIDES="winmm=n,b" %command%`.
 
             ### First run
             1. The launcher auto-detects the SNAPTIC demo through Steam; portable
