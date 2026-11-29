@@ -7,6 +7,9 @@
 # bundled tool binaries — fetch with tools/fetch-tools.sh
 /tools/bin/
 
+# tauri generated artifacts
+src-tauri/gen/
+
 # misc
 *.log
 .DS_Store
