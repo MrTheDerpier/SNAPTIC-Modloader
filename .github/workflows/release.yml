@@ -60,11 +60,17 @@ jobs:
             - **Linux** — `.AppImage`, `.deb`, `.rpm`, and the raw binary
             - **macOS** — `.dmg` (Apple Silicon)
 
-            ### Bazzite / Steam Deck / immutable distros
-            Use the **AppImage**. If it won't start, the host lacks webkit2gtk:
-            `rpm-ostree install webkit2gtk4.1` + reboot (or run via Distrobox).
-            Proton-only setups (no `wine` in PATH): launch the game via Steam
-            with `WINEDLLOVERRIDES="winmm=n,b" %command%`.
+            ### Linux cheat sheet
+            Only host dependency: `webkit2gtk-4.1`. Best artifact per family:
+            - **Debian/Ubuntu/Mint** — `.deb` (or `sudo apt install libwebkit2gtk-4.1-0`)
+            - **Arch/CachyOS/EndeavourOS/Manjaro** — AppImage (`sudo pacman -S webkit2gtk-4.1`; AppImages need `fuse2` on Arch)
+            - **Fedora/Nobara** — `.rpm` (or `sudo dnf install webkit2gtk4.1`)
+            - **Bazzite/SteamOS/immutable** — **AppImage**; if it won't start:
+              `rpm-ostree install webkit2gtk4.1` + reboot, or Distrobox
+            - **NixOS** — `nix-shell -p appimage-run` → `appimage-run ./SNAPTIC-Modloader_*.AppImage`
+            - Raw binary = universal fallback everywhere.
+            Proton-only hosts (no `wine` in PATH): modded launch via Steam
+            launch options `WINEDLLOVERRIDES="winmm=n,b" %command%`.
 
             ### First run
             1. The launcher auto-detects the SNAPTIC demo through Steam; portable

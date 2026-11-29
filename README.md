@@ -35,16 +35,25 @@ SNAPTIC-Modloader/
 First clone: run `sh tools/fetch-tools.sh` once to populate `tools/bin/`
 (gore, GDRE Tools, gdpatch_loader.dll — binaries are not committed).
 
-### Bazzite / Steam Deck / other immutable distros
+### Linux distro cheat sheet
 
-- Use the **AppImage** from Releases (the `.deb` is Debian-only; the `.rpm`
-  exists but layering it via `rpm-ostree` requires a reboot).
-- If the AppImage won't start, the host is missing webkit2gtk — fix once with:
-  `rpm-ostree install webkit2gtk4.1` then reboot, or run it inside a
-  Distrobox (`distrobox create` → `distrobox enter` → run from there).
-- Game not launching modded? If there's no `wine` in PATH (Proton-only setups),
-  launch via Steam instead with launch options:
-  `WINEDLLOVERRIDES="winmm=n,b" %command%`
+The only host dependency is `webkit2gtk-4.1` (+ GTK3, present everywhere). Pick your flavor:
+
+| Distro family | Best artifact | If it won't start (install webkit) |
+|---|---|---|
+| **Debian / Ubuntu / Mint / pop!_OS** | `.deb` or AppImage | `sudo apt install libwebkit2gtk-4.1-0` |
+| **Arch / CachyOS / EndeavourOS / Manjaro** | AppImage | `sudo pacman -S webkit2gtk-4.1` — AppImages also need `sudo pacman -S fuse2` (not preinstalled on Arch proper) |
+| **Fedora / Nobara** (mutable) | `.rpm`: `sudo dnf install ./SNAPTIC-Modloader_*.rpm` | `sudo dnf install webkit2gtk4.1` |
+| **Bazzite / Steam Deck / atomic immutable** | **AppImage** | `rpm-ostree install webkit2gtk4.1` + reboot, or run it in a Distrobox |
+| **NixOS** | AppImage | `nix-shell -p appimage-run`, then `appimage-run ./SNAPTIC-Modloader_*.AppImage` |
+| **openSUSE** | `.rpm` or AppImage | `zypper search webkit2gtk` → install the 4.1 package |
+
+The raw Linux binary in the release is the universal fallback everywhere — put it
+anywhere, make it executable, run it (same webkit requirement applies).
+
+Proton-only setups (Steam Deck gaming mode, no `wine` in PATH): the launcher's
+modded-launch will tell you to use Steam instead — set the game's launch options
+to `WINEDLLOVERRIDES="winmm=n,b" %command%`. Vanilla launch works everywhere.
 
 Needs the Rust toolchain (`rustup`) and, on Linux, the Tauri system deps:
 
