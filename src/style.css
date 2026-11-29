@@ -1,0 +1,185 @@
+/* SNAPTIC Modloader — Y2K desktop shell */
+
+:root {
+  --chrome: #d6d2cb;
+  --chrome-hi: #efece6;
+  --chrome-lo: #9a968e;
+  --title-a: #1d3f9e;
+  --title-b: #4e7ad6;
+  --ink: #1c1a16;
+  --desk-blue: #12234d;
+  --ok: #1c7c3c;
+  --err: #b42323;
+  --mod: #7a3bd0;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font: 13px/1.45 Tahoma, "MS Sans Serif", "Segoe UI", sans-serif;
+  color: var(--ink);
+  display: flex; flex-direction: column;
+  background: #0a0f1e;
+  user-select: none;
+}
+
+/* ---- real window chrome ---- */
+#titlebar {
+  height: 34px; flex: 0 0 34px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 0 0 10px;
+  background: linear-gradient(180deg, var(--title-b), var(--title-a));
+  color: #fff; cursor: default;
+}
+#titlebar-logo { height: 18px; max-width: 130px; object-fit: contain; }
+#titlebar-text { font-weight: bold; letter-spacing: .3px; text-shadow: 1px 1px 0 rgba(0,0,0,.35); }
+.spacer { flex: 1; }
+
+.titlebtn {
+  width: 46px; height: 33px;
+  border: 0; cursor: pointer;
+  background: var(--chrome);
+  box-shadow: inset 1px 1px 0 var(--chrome-hi), inset -1px -1px 0 var(--chrome-lo);
+  font: bold 13px Tahoma, sans-serif; color: var(--ink);
+}
+.titlebtn:active { box-shadow: inset -1px -1px 0 var(--chrome-hi), inset 1px 1px 0 var(--chrome-lo); }
+.titlebtn-x:hover { background: #e05252; color: #fff; }
+.titlebtn:hover:not(.titlebtn-x) { background: #fff; }
+
+/* ---- desktop ---- */
+#desktop {
+  flex: 1; position: relative; overflow: hidden;
+  background:
+    linear-gradient(rgba(10, 15, 30, .55), rgba(10, 15, 30, .55)),
+    url("assets/background.jpg") center / cover no-repeat,
+    var(--desk-blue);
+}
+
+/* boot overlay */
+#boot {
+  position: absolute; inset: 0; z-index: 90;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; background: rgba(10, 15, 30, .82);
+  backdrop-filter: blur(2px);
+}
+#boot img { max-width: 420px; border: 2px solid #fff3; box-shadow: 0 8px 40px #0009; }
+#boot-text { color: #cfd9f5; font-style: italic; }
+#boot-pick { margin-top: 4px; }
+
+.hidden { display: none !important; }
+
+/* ---- in-app windows ---- */
+.appwin {
+  position: absolute; min-width: 280px;
+  background: var(--chrome);
+  box-shadow: 0 10px 34px rgba(0,0,0,.55);
+  display: flex; flex-direction: column;
+}
+#win-main { left: 26px; top: 22px; width: 470px; }
+#win-mods { left: 520px; top: 22px; width: 470px; max-height: calc(100% - 60px); }
+#win-log  { left: 26px; top: 330px; width: 430px; }
+
+.appwin-title {
+  height: 26px; padding: 0 4px 0 8px;
+  display: flex; align-items: center; gap: 8px;
+  background: linear-gradient(180deg, var(--title-b), var(--title-a));
+  color: #fff; font-weight: bold; cursor: default;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.35);
+}
+.appwin-btns { margin-left: auto; display: flex; }
+.appwin-min {
+  width: 24px; height: 20px; border: 0; cursor: pointer;
+  background: var(--chrome);
+  box-shadow: inset 1px 1px 0 var(--chrome-hi), inset -1px -1px 0 var(--chrome-lo);
+  font: bold 11px Tahoma; color: var(--ink);
+}
+.appwin-min:hover { background: #fff; }
+.appwin-min:active { box-shadow: inset -1px -1px 0 var(--chrome-hi), inset 1px 1px 0 var(--chrome-lo); }
+
+.appwin-body {
+  padding: 12px; border: 2px solid; border-color: var(--chrome-hi) var(--chrome-lo) var(--chrome-lo) var(--chrome-hi);
+}
+.collapsed .appwin-body { display: none; }
+
+/* ---- main window contents ---- */
+.card {
+  border: 1px solid var(--chrome-lo);
+  box-shadow: inset 1px 1px 0 #fff8;
+  background: #e8e5df;
+  padding: 8px 10px; margin-bottom: 10px;
+}
+.row { display: flex; gap: 10px; padding: 2px 0; }
+.row .k { width: 52px; color: #6a675f; text-transform: uppercase; font-size: 11px; padding-top: 1px; }
+.row .v { flex: 1; word-break: break-all; }
+
+.actions { display: flex; gap: 8px; margin-bottom: 8px; }
+.danger-row { display: flex; justify-content: flex-end; }
+
+button {
+  font: 12px/1.2 Tahoma, "Segoe UI", sans-serif;
+  border: 1px solid var(--chrome-lo);
+  box-shadow: inset 1px 1px 0 var(--chrome-hi), inset -1px -1px 0 var(--chrome-lo);
+  background: var(--chrome);
+  padding: 6px 10px; cursor: pointer; color: var(--ink);
+}
+button:hover { background: #fff; }
+button:active { box-shadow: inset -1px -1px 0 var(--chrome-hi), inset 1px 1px 0 var(--chrome-lo); }
+button:disabled { color: #8a877e; cursor: default; text-shadow: 1px 1px 0 #fff; }
+
+button.big { flex: 1; padding: 10px; font-weight: bold; font-size: 13px; }
+button.alt { box-shadow: inset 1px 1px 0 #fff8; background: #cfd6e6; }
+button.mod { background: #d9c9f2; border-color: #6a4e9e; }
+button.mid { flex: 1; padding: 8px; }
+button.tiny { padding: 4px 8px; font-size: 11px; }
+
+#env-warn { margin-top: 8px; }
+.warn {
+  border: 1px solid #a58316; background: #fdf1c2; color: #6b530e;
+  padding: 6px 8px; margin-top: 6px;
+}
+
+/* ---- mods window ---- */
+.repo-row { display: flex; gap: 6px; margin-bottom: 10px; }
+#repo-url { flex: 1; font: 11px monospace; padding: 5px 6px; border: 1px solid var(--chrome-lo); background: #fff; user-select: text; }
+
+#mods-list { overflow: auto; }
+.modrow {
+  border: 1px solid var(--chrome-lo); background: #e8e5df;
+  padding: 8px 10px; margin-bottom: 8px;
+}
+.modrow .top { display: flex; align-items: baseline; gap: 8px; }
+.modrow .name { font-weight: bold; }
+.modrow .ver { color: #6a675f; font-size: 11px; }
+.modrow .desc { margin: 4px 0 6px; color: #3c3a33; user-select: text; }
+.modrow .ctl { display: flex; gap: 6px; }
+.tag {
+  display: inline-block; padding: 0 6px; margin-left: 6px;
+  font-size: 10px; background: #c9d2ea; border: 1px solid var(--chrome-lo);
+}
+.state-on { color: var(--ok); font-weight: bold; }
+.state-off { color: #777; }
+
+/* ---- output window ---- */
+#log {
+  font: 11px/1.5 "Courier New", monospace;
+  background: #0d1424; color: #9fd6a8;
+  padding: 8px; height: 150px; overflow: auto;
+  user-select: text; white-space: pre-wrap;
+}
+
+/* ---- taskbar ---- */
+#taskbar {
+  height: 34px; flex: 0 0 34px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 8px;
+  background: var(--chrome);
+  border-top: 1px solid #fff8;
+}
+#taskbar img { height: 18px; max-width: 110px; object-fit: contain; }
+#taskbar-status { font-size: 11px; color: #4a473f; }
+#clock { font-size: 11px; color: #4a473f; }
+
+.taskbtn {
+  padding: 4px 10px; font-size: 11px;
+}
+.taskbtn.active { font-weight: bold; background: #fff; }

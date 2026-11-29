@@ -1,0 +1,12 @@
+# cargo
+/target/
+
+# launcher-owned state — includes the decompiled game (never commit game content!)
+/data/
+
+# bundled tool binaries — fetch with tools/fetch-tools.sh
+/tools/bin/
+
+# misc
+*.log
+.DS_Store

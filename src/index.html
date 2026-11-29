@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SNAPTIC Modloader</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- real window chrome: the app IS the in-game OS window -->
+  <div id="titlebar">
+    <img id="titlebar-logo" src="assets/taskbar_logo.jpg" alt="" draggable="false" />
+    <div id="titlebar-text">SNAPTIC Modloader</div>
+    <div class="spacer"></div>
+    <button id="btn-min" class="titlebtn" title="Minimize"></button>
+    <button id="btn-max" class="titlebtn" title="Maximize"></button>
+    <button id="btn-close" class="titlebtn titlebtn-x" title="Close"></button>
+  </div>
+
+  <div id="desktop">
+
+    <!-- boot overlay -->
+    <div id="boot">
+      <img src="assets/taskbar_logo.jpg" alt="SNAPTIC Modloader" />
+      <div id="boot-text">searching for SNAPTIC…</div>
+      <button id="boot-pick" class="hidden">I'll find it myself…</button>
+    </div>
+
+    <!-- main window -->
+    <div class="appwin" id="win-main">
+      <div class="appwin-title" data-win="win-main">
+        <span>SNAPTIC Modloader</span>
+        <div class="appwin-btns">
+          <button class="appwin-min" title="Collapse"></button>
+        </div>
+      </div>
+      <div class="appwin-body">
+        <div id="game-card" class="card">
+          <div class="row">
+            <span class="k">game</span><span class="v" id="game-path">—</span>
+          </div>
+          <div class="row">
+            <span class="k">build</span><span class="v" id="game-build">—</span>
+          </div>
+          <div class="row">
+            <span class="k">status</span><span class="v" id="game-status">checking…</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btn-decompile" class="big">⏻ Decompile game</button>
+          <button id="btn-open-project" class="mid">Open project folder</button>
+        </div>
+
+        <div class="actions">
+          <button id="btn-vanilla" class="big alt">▶ Launch vanilla</button>
+          <button id="btn-modded" class="big mod">▶ Launch modded</button>
+        </div>
+
+        <div class="danger-row">
+          <button id="btn-restore" class="tiny">Restore vanilla game files</button>
+        </div>
+
+        <div id="env-warn"></div>
+      </div>
+    </div>
+
+    <!-- mods window -->
+    <div class="appwin" id="win-mods">
+      <div class="appwin-title" data-win="win-mods">
+        <span>Mods</span>
+        <div class="appwin-btns">
+          <button class="appwin-min" title="Collapse"></button>
+        </div>
+      </div>
+      <div class="appwin-body">
+        <div class="repo-row">
+          <input id="repo-url" type="text" spellcheck="false" placeholder="repo index URL" />
+          <button id="repo-apply" class="tiny">Apply</button>
+          <button id="repo-refresh" class="tiny">Refresh</button>
+        </div>
+        <div id="mods-list"></div>
+      </div>
+    </div>
+
+    <!-- output window -->
+    <div class="appwin" id="win-log">
+      <div class="appwin-title" data-win="win-log">
+        <span>Output</span>
+        <div class="appwin-btns">
+          <button class="appwin-min" title="Collapse"></button>
+        </div>
+      </div>
+      <div class="appwin-body">
+        <pre id="log"></pre>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- taskbar -->
+  <div id="taskbar">
+    <img src="assets/taskbar_logo.jpg" alt="" draggable="false" />
+    <div id="taskbar-status">SNAPTIC Modloader</div>
+    <div class="spacer"></div>
+    <button class="taskbtn" data-win="win-main">Modloader</button>
+    <button class="taskbtn" data-win="win-mods">Mods</button>
+    <button class="taskbtn" data-win="win-log">Output</button>
+    <div class="spacer"></div>
+    <div id="clock">--:--</div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
