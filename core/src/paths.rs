@@ -35,7 +35,8 @@ pub fn data_dir() -> PathBuf {
 }
 
 /// Bundled tools (gore, GDRE, gdpatch_loader.dll).
-/// Order: $SNAPTIC_MODLOADER_TOOLS → dev `tools/bin` next to the source → next to the exe.
+/// Order: $SNAPTIC_MODLOADER_TOOLS → dev `tools/bin` next to the source →
+/// the launcher's data dir (writable: AppImage/NSIS installs are read-only).
 pub fn tools_dir() -> PathBuf {
     if let Ok(p) = std::env::var("SNAPTIC_MODLOADER_TOOLS") {
         return PathBuf::from(p);
@@ -47,13 +48,7 @@ pub fn tools_dir() -> PathBuf {
             return dev;
         }
     }
-    match std::env::current_exe() {
-        Ok(exe) => exe
-            .parent()
-            .map(|p| p.join("tools/bin"))
-            .unwrap_or_else(|| PathBuf::from("tools/bin")),
-        Err(_) => PathBuf::from("tools/bin"),
-    }
+    data_dir().join("tools")
 }
 
 pub fn config_path() -> PathBuf {

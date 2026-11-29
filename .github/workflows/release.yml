@@ -83,10 +83,13 @@ jobs:
             ### First run
             1. The launcher auto-detects the SNAPTIC demo through Steam; portable
                installs can be picked manually on the boot screen.
-            2. To use the decompile feature, populate `tools/bin` next to the app
-               (repo script: `tools/fetch-tools.sh` — gore, GDRE Tools, GDPatch loader).
+            2. Missing tooling (gore, GDRE Tools, GDPatch loader) downloads
+               automatically on first boot into the launcher's data folder —
+               nothing to install by hand.
             3. Vanilla launch touches zero game files. Modded launch stages GDPatch
                (`winmm.dll`) and removes it when the game exits.
+            4. On Linux the game runs through system Wine or any installed
+               Proton (GE-Proton included) — detected automatically.
 
             ### Mod repo
             Default index: https://github.com/MrTheDerpier/SNAPTIC-modloader-mods

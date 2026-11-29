@@ -8,35 +8,48 @@
 </head>
 <body>
 
-  <!-- real window chrome: the app IS the in-game OS window -->
+  <!-- the app IS a game window: icon + title + Min/Max/X, dragging on the bar -->
   <div id="titlebar">
-    <img id="titlebar-logo" src="assets/taskbar_logo.jpg" alt="" draggable="false" />
-    <div id="titlebar-text">SNAPTIC Modloader</div>
-    <div class="spacer"></div>
-    <button id="btn-min" class="titlebtn" title="Minimize"></button>
-    <button id="btn-max" class="titlebtn" title="Maximize"></button>
-    <button id="btn-close" class="titlebtn titlebtn-x" title="Close"></button>
+    <div id="move-area">
+      <img id="titlebar-logo" src="assets/taskbar_logo.jpg" alt="" draggable="false" />
+      <div id="titlebar-text">SNAPTIC Modloader</div>
+    </div>
+    <div id="titlebar-btns">
+      <button id="btn-min" class="wbtn wb-min" title="Minimize"></button>
+      <button id="btn-max" class="wbtn wb-max" title="Maximize"></button>
+      <button id="btn-close" class="wbtn wb-x" title="Close"></button>
+    </div>
   </div>
 
   <div id="desktop">
 
     <!-- boot overlay -->
     <div id="boot">
-      <img src="assets/taskbar_logo.jpg" alt="SNAPTIC Modloader" />
-      <div id="boot-text">searching for SNAPTIC…</div>
-      <button id="boot-pick" class="hidden">I'll find it myself…</button>
+      <div class="appwin boot-win" id="win-boot">
+        <div class="appwin-title">
+          <img class="winicon" src="assets/taskbar_logo.jpg" alt="" draggable="false" />
+          <span>SNAPTIC Modloader</span>
+        </div>
+        <div class="appwin-body boot-body">
+          <img class="boot-logo" src="assets/taskbar_logo.jpg" alt="SNAPTIC Modloader" />
+          <div id="boot-text">searching for SNAPTIC…</div>
+          <button id="boot-pick" class="gbtn hidden">find snaptic.exe myself…</button>
+        </div>
+      </div>
     </div>
 
     <!-- main window -->
     <div class="appwin" id="win-main">
       <div class="appwin-title" data-win="win-main">
+        <img class="winicon" src="assets/taskbar_logo.jpg" alt="" draggable="false" />
         <span>SNAPTIC Modloader</span>
         <div class="appwin-btns">
           <button class="appwin-min" title="Collapse"></button>
+          <button class="appwin-x" title="Close"></button>
         </div>
       </div>
       <div class="appwin-body">
-        <div id="game-card" class="card">
+        <div id="game-card" class="content-panel">
           <div class="row">
             <span class="k">game</span><span class="v" id="game-path">—</span>
           </div>
@@ -46,20 +59,23 @@
           <div class="row">
             <span class="k">status</span><span class="v" id="game-status">checking…</span>
           </div>
+          <div class="row">
+            <span class="k">runner</span><span class="v" id="game-runner">—</span>
+          </div>
         </div>
 
         <div class="actions">
-          <button id="btn-decompile" class="big">⏻ Decompile game</button>
-          <button id="btn-open-project" class="mid">Open project folder</button>
+          <button id="btn-decompile" class="gbtn big">Decompile game</button>
+          <button id="btn-open-project" class="gbtn mid">Open project</button>
         </div>
 
         <div class="actions">
-          <button id="btn-vanilla" class="big alt">▶ Launch vanilla</button>
-          <button id="btn-modded" class="big mod">▶ Launch modded</button>
+          <button id="btn-vanilla" class="gbtn big">Launch vanilla</button>
+          <button id="btn-modded" class="gbtn big mod">Launch modded</button>
         </div>
 
         <div class="danger-row">
-          <button id="btn-restore" class="tiny">Restore vanilla game files</button>
+          <button id="btn-restore" class="gbtn tiny">Restore vanilla game files</button>
         </div>
 
         <div id="env-warn"></div>
@@ -69,16 +85,18 @@
     <!-- mods window -->
     <div class="appwin" id="win-mods">
       <div class="appwin-title" data-win="win-mods">
+        <img class="winicon" src="assets/chrome/icon-note.png" alt="" draggable="false" />
         <span>Mods</span>
         <div class="appwin-btns">
           <button class="appwin-min" title="Collapse"></button>
+          <button class="appwin-x" title="Close"></button>
         </div>
       </div>
       <div class="appwin-body">
         <div class="repo-row">
-          <input id="repo-url" type="text" spellcheck="false" placeholder="repo index URL" />
-          <button id="repo-apply" class="tiny">Apply</button>
-          <button id="repo-refresh" class="tiny">Refresh</button>
+          <input id="repo-url" type="text" spellcheck="false" placeholder="repo index.json URL" />
+          <button id="repo-apply" class="gbtn tiny">Apply</button>
+          <button id="repo-refresh" class="gbtn tiny">Refresh</button>
         </div>
         <div id="mods-list"></div>
       </div>
@@ -87,9 +105,11 @@
     <!-- output window -->
     <div class="appwin" id="win-log">
       <div class="appwin-title" data-win="win-log">
+        <span class="winicon glyph">❯_</span>
         <span>Output</span>
         <div class="appwin-btns">
           <button class="appwin-min" title="Collapse"></button>
+          <button class="appwin-x" title="Close"></button>
         </div>
       </div>
       <div class="appwin-body">
@@ -99,16 +119,18 @@
 
   </div>
 
-  <!-- taskbar -->
+  <!-- the game's taskbar: translucent strip, window icons on the right -->
   <div id="taskbar">
-    <img src="assets/taskbar_logo.jpg" alt="" draggable="false" />
-    <div id="taskbar-status">SNAPTIC Modloader</div>
     <div class="spacer"></div>
-    <button class="taskbtn" data-win="win-main">Modloader</button>
-    <button class="taskbtn" data-win="win-mods">Mods</button>
-    <button class="taskbtn" data-win="win-log">Output</button>
-    <div class="spacer"></div>
-    <div id="clock">--:--</div>
+    <button class="taskbtn" data-win="win-main" title="Modloader">
+      <img src="assets/taskbar_logo.jpg" alt="" draggable="false" />
+    </button>
+    <button class="taskbtn" data-win="win-mods" title="Mods">
+      <img src="assets/chrome/icon-note.png" alt="" draggable="false" />
+    </button>
+    <button class="taskbtn" data-win="win-log" title="Output">
+      <span class="glyph">❯_</span>
+    </button>
   </div>
 
   <script src="app.js"></script>

@@ -48,13 +48,17 @@ fn main() {
     );
 
     // 6. tools
-    let (gore, gdre) = core::decomp::tools_status();
+    let tools = core::toolsdl::status();
     println!(
-        "[ok] tools  : gore={} gdre={} gdpatch_loader={}",
-        gore,
-        gdre,
-        core::paths::tools_dir().join("gdpatch_loader.dll").is_file()
+        "[ok] tools  : gore={} gdre={} gdpatch_loader={} ({})",
+        tools.gore, tools.gdre, tools.gdpatch, tools.tools_dir
     );
+
+    // 7. runner (wine / proton / direct)
+    match core::launch::find_runner() {
+        Some(r) => println!("[ok] runner : {} ({})", r.name, r.kind),
+        None => println!("[..] runner : none found (wine/proton absent)"),
+    }
 
     println!("== all green ==");
 }

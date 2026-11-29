@@ -5,21 +5,14 @@ use tauri::{AppHandle, Emitter};
 
 use snaptic_core as core;
 
-#[derive(Serialize, Clone)]
-struct Tools {
-    gore: bool,
-    gdre: bool,
-    gdpatch: bool,
-}
-
 #[derive(Serialize)]
 struct StatusReport {
     data_dir: String,
     game: Option<core::detect::GameInfo>,
     decompiled: bool,
     repo_url: String,
-    tools: Tools,
-    wine: bool,
+    tools: core::toolsdl::ToolsStatus,
+    runner: Option<core::launch::Runner>,
     installed: Vec<core::mods::InstalledMod>,
     staged: bool,
 }
@@ -31,18 +24,13 @@ fn get_status() -> StatusReport {
         .game_path
         .as_deref()
         .and_then(core::detect::inspect_manual);
-    let (gore, gdre) = core::decomp::tools_status();
     StatusReport {
         data_dir: core::paths::data_dir().to_string_lossy().to_string(),
         decompiled: core::paths::is_decompiled(),
         repo_url: core::paths::effective_repo_url(&cfg),
         game,
-        tools: Tools {
-            gore,
-            gdre,
-            gdpatch: core::paths::tools_dir().join("gdpatch_loader.dll").is_file(),
-        },
-        wine: core::launch::wine_available(),
+        tools: core::toolsdl::status(),
+        runner: core::launch::find_runner(),
         installed: core::mods::list_installed(),
         staged: cfg
             .game_path
@@ -50,6 +38,26 @@ fn get_status() -> StatusReport {
             .map(core::launch::is_staged)
             .unwrap_or(false),
     }
+}
+
+/// Download any missing tools (gore, GDRE, GDPatch loader) into the launcher's
+/// data dir. The frontend runs this on boot when the status shows gaps.
+#[tauri::command]
+fn ensure_tools(app: AppHandle) -> Result<(), String> {
+    std::thread::spawn(move || {
+        let emit = |line: &str| {
+            let _ = app.emit("tools-log", line);
+        };
+        match core::toolsdl::ensure_tools(emit) {
+            Ok(st) => {
+                let _ = app.emit("tools-ready", st);
+            }
+            Err(e) => {
+                let _ = app.emit("tools-error", e);
+            }
+        }
+    });
+    Ok(())
 }
 
 #[tauri::command]
@@ -212,7 +220,8 @@ fn main() {
             mod_remove,
             launch,
             restore_vanilla,
-            open_project
+            open_project,
+            ensure_tools
         ])
         .run(tauri::generate_context!())
         .expect("error while running SNAPTIC Modloader");

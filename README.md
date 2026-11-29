@@ -98,8 +98,11 @@ The bundled `snaptic_modloader_hello` mod is a pipeline sanity check.
 ## Status
 
 - [x] Core pipeline (detect/decompile/repo/install/launch) — built and tested
-- [x] Frontend Y2K desktop shell
+- [x] Frontend — **direct port of the in-game window chrome** (game assets + Arimo)
 - [x] GUI compiles (Linux verified end-to-end)
 - [x] Bundlers: AppImage/deb/rpm (Linux), NSIS setup (Windows), universal dmg (macOS) via CI
-- [ ] Launch under Wine — testing on a separate Bazzite machine
+- [x] Self-provisioning tools (gore/GDRE/GDPatch download on first boot)
+- [x] Runner detection: system wine → any Proton (GE-Proton) with a dedicated prefix
+- [x] Tauri v2 capabilities: window controls + drag + file picker granted
+- [ ] Launch under Wine/Proton — testing on the Bazzite machine
 - [ ] Auto-updater, profiles UI (M4+ polish)

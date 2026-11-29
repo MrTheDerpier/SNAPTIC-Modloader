@@ -119,14 +119,79 @@ pub fn restore_vanilla(exe: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn wine_available() -> bool {
-    Command::new("wine")
-        .arg("--version")
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false)
+#[derive(Debug, Clone, Serialize)]
+pub struct Runner {
+    /// "direct" | "wine" | "proton"
+    pub kind: String,
+    /// The wine binary to invoke (empty for direct).
+    pub exe: String,
+    /// Display name, e.g. "wine-9.0" or "GE-Proton9-27".
+    pub name: String,
+}
+
+/// Where Proton builds live (Valve + GE custom installs).
+fn proton_roots() -> Vec<std::path::PathBuf> {
+    let Some(home) = dirs::home_dir() else {
+        return Vec::new();
+    };
+    [
+        home.join(".steam/steam/steamapps/common"),
+        home.join(".local/share/Steam/steamapps/common"),
+        home.join(".steam/steam/compatibilitytools.d"),
+        home.join(".local/share/Steam/compatibilitytools.d"),
+    ]
+    .to_vec()
+}
+
+/// Find a runner for the Windows build: system wine first, then any
+/// installed Proton (GE-Proton, Proton Experimental, …), newest first.
+pub fn find_runner() -> Option<Runner> {
+    if cfg!(target_os = "windows") {
+        return Some(Runner {
+            kind: "direct".into(),
+            exe: String::new(),
+            name: "direct".into(),
+        });
+    }
+    // system wine
+    if let Ok(out) = Command::new("wine").arg("--version").output() {
+        if out.status.success() {
+            return Some(Runner {
+                kind: "wine".into(),
+                exe: "wine".into(),
+                name: String::from_utf8_lossy(&out.stdout).trim().to_string(),
+            });
+        }
+    }
+    // Proton: every <root>/<tool-name>/files/bin/wine
+    let mut candidates: Vec<(String, std::path::PathBuf)> = Vec::new();
+    for root in proton_roots() {
+        let Ok(entries) = fs::read_dir(&root) else {
+            continue;
+        };
+        for e in entries.flatten() {
+            let wine = e.path().join("files/bin/wine");
+            if wine.is_file() {
+                let name = e.file_name().to_string_lossy().to_string();
+                candidates.push((name, wine));
+            }
+        }
+    }
+    // newest-looking first: GE-Proton* and higher version strings sort late
+    candidates.sort_by(|a, b| b.0.to_lowercase().cmp(&a.0.to_lowercase()));
+    let (name, wine) = candidates.into_iter().next()?;
+    Some(Runner {
+        kind: "proton".into(),
+        exe: wine.to_string_lossy().to_string(),
+        name,
+    })
+}
+
+/// A dedicated wine prefix for launcher-driven game runs.
+fn wine_prefix() -> std::path::PathBuf {
+    let p = crate::paths::data_dir().join("wineprefix");
+    let _ = fs::create_dir_all(&p);
+    p
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -148,15 +213,20 @@ pub fn launch_and_watch(
         return Err(format!("game exe not found: {exe}"));
     }
 
-    let (runner, mut cmd) = if cfg!(target_os = "windows") {
-        (String::from("direct"), Command::new(exe))
+    let (runner_kind, mut cmd) = if cfg!(target_os = "windows") {
+        (String::from("direct"), Command::new(exe_path))
     } else {
-        if !wine_available() {
-            return Err("Wine is not installed — needed to run this Windows build on Linux (or launch via Steam Proton with the GDPatch launch option)".into());
-        }
-        let mut c = Command::new("wine");
-        c.arg(exe_path.canonicalize().unwrap_or(exe_path));
-        (String::from("wine"), c)
+        let Some(runner) = find_runner() else {
+            return Err(
+                "no wine or Proton found on this system — install wine, or launch via \
+                 Steam with the GDPatch launch option: WINEDLLOVERRIDES=\"winmm=n,b\" %command%"
+                    .into(),
+            );
+        };
+        let mut c = Command::new(&runner.exe);
+        c.arg(exe_path.canonicalize().unwrap_or(exe_path))
+            .env("WINEPREFIX", wine_prefix());
+        (runner.name, c)
     };
 
     if modded {
@@ -166,7 +236,7 @@ pub fn launch_and_watch(
         }
     }
 
-    on_line(&format!("launching via {runner} ({}), modded={modded}", exe));
+    on_line(&format!("launching via {runner_kind}, modded={modded}"));
 
     let mut child = cmd
         .spawn()
@@ -179,5 +249,5 @@ pub fn launch_and_watch(
     } else {
         on_line("game exited");
     }
-    Ok(LaunchResult { pid, runner, modded })
+    Ok(LaunchResult { pid, runner: runner_kind, modded })
 }

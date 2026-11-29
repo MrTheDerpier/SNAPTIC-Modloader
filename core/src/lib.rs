@@ -10,5 +10,6 @@ pub mod launch;
 pub mod mods;
 pub mod paths;
 pub mod repo;
+pub mod toolsdl;
 
 pub use detect::GameInfo;

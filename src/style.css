@@ -1,185 +1,255 @@
-/* SNAPTIC Modloader — Y2K desktop shell */
+/* ============================================================
+   SNAPTIC Modloader — DIRECT PORT of the in-game window chrome
+   Source: features/windows/_shared/window_control.tscn,
+   ui/windows_screen/{windows_screen,taskbar_icon}.tscn,
+   ui/_shared/themes/window_theme.tres (Arimo, periwinkle text)
+   ============================================================ */
+
+@font-face {
+  font-family: "Arimo";
+  src: url("assets/fonts/Arimo-VariableFont_wght.ttf");
+}
 
 :root {
-  --chrome: #d6d2cb;
-  --chrome-hi: #efece6;
-  --chrome-lo: #9a968e;
-  --title-a: #1d3f9e;
-  --title-b: #4e7ad6;
-  --ink: #1c1a16;
-  --desk-blue: #12234d;
-  --ok: #1c7c3c;
-  --err: #b42323;
-  --mod: #7a3bd0;
+  --body: #282828;        /* StyleBoxFlat_wh5ia — window interior */
+  --content: #3a3a5d;     /* the game's ColorRect 0.229/0.228/0.364 */
+  --ink: #9696ff;         /* Label font_color 0.588/0.588/1 */
+  --outline: #d8d8d8;     /* Label font_outline_color */
+  --title: #ffffff;       /* Title RichTextLabel default_color */
+  --term: #17171f;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
 body {
-  font: 13px/1.45 Tahoma, "MS Sans Serif", "Segoe UI", sans-serif;
-  color: var(--ink);
   display: flex; flex-direction: column;
-  background: #0a0f1e;
+  background: var(--body);
+  /* window_border_outer.png: 34x34, texture margins 17 → 9-slice frame */
+  border: 17px solid transparent;
+  border-image: url("assets/chrome/window_border_outer.png") 17 fill / 17px stretch;
+  font: 12px/1.45 "Arimo", Tahoma, sans-serif;
+  color: var(--ink);
   user-select: none;
+  -webkit-user-select: none;
 }
 
-/* ---- real window chrome ---- */
-#titlebar {
-  height: 34px; flex: 0 0 34px;
-  display: flex; align-items: center; gap: 8px;
-  padding: 0 0 0 10px;
-  background: linear-gradient(180deg, var(--title-b), var(--title-a));
-  color: #fff; cursor: default;
+/* text outline like the theme's outline_size 1 */
+.outl, .v, .k, .modrow, .warn, #boot-text, .glyph {
+  text-shadow:
+    -1px 0 0 var(--outline), 1px 0 0 var(--outline),
+    0 -1px 0 var(--outline), 0 1px 0 var(--outline);
 }
-#titlebar-logo { height: 18px; max-width: 130px; object-fit: contain; }
-#titlebar-text { font-weight: bold; letter-spacing: .3px; text-shadow: 1px 1px 0 rgba(0,0,0,.35); }
+
 .spacer { flex: 1; }
+.hidden { display: none !important; }
 
-.titlebtn {
-  width: 46px; height: 33px;
-  border: 0; cursor: pointer;
-  background: var(--chrome);
-  box-shadow: inset 1px 1px 0 var(--chrome-hi), inset -1px -1px 0 var(--chrome-lo);
-  font: bold 13px Tahoma, sans-serif; color: var(--ink);
+/* ---------- real title bar (28px, buttons hug the top like the game) ---------- */
+#titlebar {
+  height: 28px; flex: 0 0 28px;
+  display: flex; align-items: flex-end;
+  padding: 0 0 0 0;
+  position: relative;
 }
-.titlebtn:active { box-shadow: inset -1px -1px 0 var(--chrome-hi), inset 1px 1px 0 var(--chrome-lo); }
-.titlebtn-x:hover { background: #e05252; color: #fff; }
-.titlebtn:hover:not(.titlebtn-x) { background: #fff; }
+#move-area {
+  flex: 1; height: 28px;
+  display: flex; align-items: flex-end; gap: 4px;
+  padding: 0 0 2px 1px;
+  cursor: default;
+}
+#titlebar-logo { height: 14px; max-width: 110px; object-fit: contain; }
+#titlebar-text {
+  color: var(--title); font-size: 11px; letter-spacing: .2px;
+  padding-bottom: 1px;
+}
+#titlebar-btns {
+  position: absolute; top: 0; right: 0;
+  display: flex; align-items: flex-start;
+}
+.wbtn {
+  border: 0; padding: 0; cursor: pointer;
+  background-repeat: no-repeat;
+  height: 18px;
+}
+.wb-min { width: 20px; background-image: url("assets/chrome/Minimize/normal.png"); }
+.wb-max { width: 16px; background-image: url("assets/chrome/Maximize/normal.png"); }
+.wb-x   { width: 43px; background-image: url("assets/chrome/X/normal.png"); }
+.wb-min:hover  { background-image: url("assets/chrome/Minimize/hover.png"); }
+.wb-max:hover  { background-image: url("assets/chrome/Maximize/hover.png"); }
+.wb-x:hover    { background-image: url("assets/chrome/X/hover.png"); }
+.wb-min:active { background-image: url("assets/chrome/Minimize/pressed.png"); }
+.wb-max:active { background-image: url("assets/chrome/Maximize/pressed.png"); }
+.wb-x:active   { background-image: url("assets/chrome/X/pressed.png"); }
 
-/* ---- desktop ---- */
+/* ---------- desktop ---------- */
 #desktop {
   flex: 1; position: relative; overflow: hidden;
   background:
-    linear-gradient(rgba(10, 15, 30, .55), rgba(10, 15, 30, .55)),
+    linear-gradient(rgba(10, 14, 26, .45), rgba(10, 14, 26, .45)),
     url("assets/background.jpg") center / cover no-repeat,
-    var(--desk-blue);
+    #10141f;
 }
 
-/* boot overlay */
-#boot {
-  position: absolute; inset: 0; z-index: 90;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 18px; background: rgba(10, 15, 30, .82);
-  backdrop-filter: blur(2px);
-}
-#boot img { max-width: 420px; border: 2px solid #fff3; box-shadow: 0 8px 40px #0009; }
-#boot-text { color: #cfd9f5; font-style: italic; }
-#boot-pick { margin-top: 4px; }
-
-.hidden { display: none !important; }
-
-/* ---- in-app windows ---- */
+/* ---------- in-app windows: the WindowControl port ---------- */
 .appwin {
   position: absolute; min-width: 280px;
-  background: var(--chrome);
-  box-shadow: 0 10px 34px rgba(0,0,0,.55);
+  background: var(--body);
+  border: 17px solid transparent;
+  border-image: url("assets/chrome/window_border_outer.png") 17 fill / 17px stretch;
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, .5);   /* the game's +8/+8 shadow panel */
   display: flex; flex-direction: column;
 }
-#win-main { left: 26px; top: 22px; width: 470px; }
-#win-mods { left: 520px; top: 22px; width: 470px; max-height: calc(100% - 60px); }
-#win-log  { left: 26px; top: 330px; width: 430px; }
+#win-main { left: 14px; top: 10px; width: 470px; }
+#win-mods { left: 512px; top: 10px; width: 470px; max-height: calc(100% - 24px); }
+#win-log  { left: 14px; top: 300px; width: 430px; }
 
 .appwin-title {
-  height: 26px; padding: 0 4px 0 8px;
-  display: flex; align-items: center; gap: 8px;
-  background: linear-gradient(180deg, var(--title-b), var(--title-a));
-  color: #fff; font-weight: bold; cursor: default;
-  text-shadow: 1px 1px 0 rgba(0,0,0,.35);
+  height: 28px; flex: 0 0 28px;
+  display: flex; align-items: flex-end; gap: 4px;
+  padding: 0 0 2px 1px;
+  position: relative; cursor: default;
 }
-.appwin-btns { margin-left: auto; display: flex; }
-.appwin-min {
-  width: 24px; height: 20px; border: 0; cursor: pointer;
-  background: var(--chrome);
-  box-shadow: inset 1px 1px 0 var(--chrome-hi), inset -1px -1px 0 var(--chrome-lo);
-  font: bold 11px Tahoma; color: var(--ink);
+.appwin-title span:last-of-type {
+  color: var(--title); font-size: 11px; padding-bottom: 1px;
 }
-.appwin-min:hover { background: #fff; }
-.appwin-min:active { box-shadow: inset -1px -1px 0 var(--chrome-hi), inset 1px 1px 0 var(--chrome-lo); }
+.winicon { height: 14px; max-width: 16px; object-fit: contain; }
+.winicon.glyph {
+  color: var(--title); font-size: 10px; line-height: 14px; height: 14px;
+}
+.appwin-btns {
+  position: absolute; top: 0; right: 0;
+  display: flex; align-items: flex-start;
+}
+.appwin-min, .appwin-x {
+  border: 0; padding: 0; cursor: pointer; height: 18px;
+  background-repeat: no-repeat;
+}
+.appwin-min { width: 20px; background-image: url("assets/chrome/Minimize/normal.png"); }
+.appwin-x   { width: 43px; background-image: url("assets/chrome/X/normal.png"); }
+.appwin-min:hover  { background-image: url("assets/chrome/Minimize/hover.png"); }
+.appwin-x:hover    { background-image: url("assets/chrome/X/hover.png"); }
+.appwin-min:active { background-image: url("assets/chrome/Minimize/pressed.png"); }
+.appwin-x:active   { background-image: url("assets/chrome/X/pressed.png"); }
 
+/* inner frame: window_border_inner.png 8x8, margins 4, expand 3 */
 .appwin-body {
-  padding: 12px; border: 2px solid; border-color: var(--chrome-hi) var(--chrome-lo) var(--chrome-lo) var(--chrome-hi);
+  flex: 1; overflow: auto;
+  margin: 0 16px 16px;
+  padding: 9px;         /* 4px slice + inner margin, like InnerFrame */
+  border: 4px solid transparent;
+  border-image: url("assets/chrome/window_border_inner.png") 4 fill / 4px stretch;
 }
 .collapsed .appwin-body { display: none; }
 
-/* ---- main window contents ---- */
-.card {
-  border: 1px solid var(--chrome-lo);
-  box-shadow: inset 1px 1px 0 #fff8;
-  background: #e8e5df;
+/* ---------- content, in the game's palette ---------- */
+.content-panel {
+  background: var(--content);
   padding: 8px 10px; margin-bottom: 10px;
 }
 .row { display: flex; gap: 10px; padding: 2px 0; }
-.row .k { width: 52px; color: #6a675f; text-transform: uppercase; font-size: 11px; padding-top: 1px; }
-.row .v { flex: 1; word-break: break-all; }
+.row .k { width: 52px; color: #7c7cc0; font-size: 11px; padding-top: 1px; }
+.row .v { flex: 1; word-break: break-all; color: var(--ink); }
 
 .actions { display: flex; gap: 8px; margin-bottom: 8px; }
 .danger-row { display: flex; justify-content: flex-end; }
 
-button {
-  font: 12px/1.2 Tahoma, "Segoe UI", sans-serif;
-  border: 1px solid var(--chrome-lo);
-  box-shadow: inset 1px 1px 0 var(--chrome-hi), inset -1px -1px 0 var(--chrome-lo);
-  background: var(--chrome);
-  padding: 6px 10px; cursor: pointer; color: var(--ink);
+/* buttons in the window_border_inner style, periwinkle text */
+.gbtn {
+  font: 12px/1.2 "Arimo", Tahoma, sans-serif;
+  color: var(--ink);
+  background: var(--body);
+  border: 4px solid transparent;
+  border-image: url("assets/chrome/window_border_inner.png") 4 fill / 4px stretch;
+  padding: 6px 10px; cursor: pointer;
 }
-button:hover { background: #fff; }
-button:active { box-shadow: inset -1px -1px 0 var(--chrome-hi), inset 1px 1px 0 var(--chrome-lo); }
-button:disabled { color: #8a877e; cursor: default; text-shadow: 1px 1px 0 #fff; }
-
-button.big { flex: 1; padding: 10px; font-weight: bold; font-size: 13px; }
-button.alt { box-shadow: inset 1px 1px 0 #fff8; background: #cfd6e6; }
-button.mod { background: #d9c9f2; border-color: #6a4e9e; }
-button.mid { flex: 1; padding: 8px; }
-button.tiny { padding: 4px 8px; font-size: 11px; }
+.gbtn:hover { filter: brightness(1.25); }
+.gbtn:active { filter: brightness(0.75); }
+.gbtn:disabled { color: #6a6a90; cursor: default; filter: none; }
+.gbtn.big { flex: 1; padding: 10px; font-size: 13px; }
+.gbtn.mod { background: #34344f; }
+.gbtn.mid { flex: 1; padding: 8px; }
+.gbtn.tiny { padding: 4px 8px; font-size: 11px; }
 
 #env-warn { margin-top: 8px; }
 .warn {
-  border: 1px solid #a58316; background: #fdf1c2; color: #6b530e;
+  background: var(--content); color: var(--ink);
   padding: 6px 8px; margin-top: 6px;
 }
 
-/* ---- mods window ---- */
+/* ---------- mods window ---------- */
 .repo-row { display: flex; gap: 6px; margin-bottom: 10px; }
-#repo-url { flex: 1; font: 11px monospace; padding: 5px 6px; border: 1px solid var(--chrome-lo); background: #fff; user-select: text; }
+#repo-url {
+  flex: 1; font: 11px "Arimo", monospace; color: var(--ink);
+  background: var(--term); padding: 5px 6px;
+  border: 4px solid transparent;
+  border-image: url("assets/chrome/window_border_inner.png") 4 fill / 4px stretch;
+  user-select: text;
+}
 
 #mods-list { overflow: auto; }
 .modrow {
-  border: 1px solid var(--chrome-lo); background: #e8e5df;
+  background: var(--content);
   padding: 8px 10px; margin-bottom: 8px;
 }
 .modrow .top { display: flex; align-items: baseline; gap: 8px; }
-.modrow .name { font-weight: bold; }
-.modrow .ver { color: #6a675f; font-size: 11px; }
-.modrow .desc { margin: 4px 0 6px; color: #3c3a33; user-select: text; }
+.modrow .name { font-weight: bold; color: var(--ink); }
+.modrow .ver { color: #7c7cc0; font-size: 11px; }
+.modrow .desc { margin: 4px 0 6px; color: var(--ink); user-select: text; }
 .modrow .ctl { display: flex; gap: 6px; }
 .tag {
   display: inline-block; padding: 0 6px; margin-left: 6px;
-  font-size: 10px; background: #c9d2ea; border: 1px solid var(--chrome-lo);
+  font-size: 10px; background: #34344f; color: var(--ink);
 }
-.state-on { color: var(--ok); font-weight: bold; }
-.state-off { color: #777; }
+.state-on { color: #8ce8a4; font-weight: bold; }
+.state-off { color: #7c7cc0; }
 
-/* ---- output window ---- */
+/* ---------- output window ---------- */
 #log {
-  font: 11px/1.5 "Courier New", monospace;
-  background: #0d1424; color: #9fd6a8;
+  font: 11px/1.5 "Arimo", monospace;
+  background: var(--term); color: var(--ink);
   padding: 8px; height: 150px; overflow: auto;
   user-select: text; white-space: pre-wrap;
 }
 
-/* ---- taskbar ---- */
-#taskbar {
-  height: 34px; flex: 0 0 34px;
-  display: flex; align-items: center; gap: 8px;
-  padding: 0 8px;
-  background: var(--chrome);
-  border-top: 1px solid #fff8;
+/* ---------- boot overlay ---------- */
+#boot {
+  position: absolute; inset: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 14, 26, .55);
 }
-#taskbar img { height: 18px; max-width: 110px; object-fit: contain; }
-#taskbar-status { font-size: 11px; color: #4a473f; }
-#clock { font-size: 11px; color: #4a473f; }
+.boot-win { position: relative; left: auto; top: auto; width: 360px; }
+.boot-body {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 20px 24px; overflow: hidden;
+}
+.boot-logo { max-width: 280px; }
+#boot-text { color: var(--ink); }
+
+/* ---------- the game's taskbar: 48px translucent strip, icons right ---------- */
+#taskbar {
+  flex: 0 0 48px; height: 48px;
+  position: relative;
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 1px;
+}
+/* StyleBoxTexture_ln7ps: menu_button region @ 49% alpha, stretched */
+#taskbar::before {
+  content: ""; position: absolute; inset: 0;
+  background: url("assets/chrome/taskbar_strip.png") center / 100% 100% no-repeat;
+  opacity: 0.49;
+}
+#taskbar > * { position: relative; }
 
 .taskbtn {
-  padding: 4px 10px; font-size: 11px;
+  width: 48px; height: 48px;
+  border: 0; padding: 0; cursor: pointer;
+  background: var(--body);
+  display: flex; align-items: center; justify-content: center;
+  /* taskbar_icon.tscn: window_border_outer 9-slice */
+  border: 6px solid transparent;
+  border-image: url("assets/chrome/window_border_outer.png") 17 fill / 6px stretch;
 }
-.taskbtn.active { font-weight: bold; background: #fff; }
+.taskbtn:hover { filter: brightness(0.77); }          /* the game's gray hover modulate */
+.taskbtn:active { filter: brightness(0.6); }
+.taskbtn img { height: 24px; max-width: 28px; object-fit: contain; }
+.taskbtn .glyph { color: var(--title); font-size: 13px; }
+.taskbtn.active { box-shadow: inset 0 0 0 1px #9696ff55; }

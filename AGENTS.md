@@ -30,10 +30,12 @@ core/            snaptic-core — the headless engine (no GUI deps, fully testab
   decomp.rs        gore extract → GDRE recover pipeline, streams output lines
   repo.rs          mod repo client (schema 1); http(s) and file:// sources
   mods.rs          install (sha256 gate → unzip → staging), enable/disable, remove
-  launch.rs        vanilla/modded launch; stages & cleans GDPatch; wine on Linux
+  launch.rs        vanilla/modded launch; runner = system wine OR any Proton (GE included)
+  toolsdl.rs       self-provisioning: downloads gore/GDRE/GDPatch loader on first boot
 src-tauri/       Tauri 2 shell — commands wrap core; threads emit events
-src/             static frontend — NO Node anywhere. Y2K desktop shell
-tools/bin/       gitignored: gore, gdre_tools(+pck+so), gdpatch_loader.dll
+                  capabilities/default.json grants window + dialog permissions (REQUIRED)
+src/             static frontend — NO Node anywhere. Direct port of the game's chrome
+tools/bin/       dev-only (gitignored); release builds self-download into data/tools
 data/            gitignored launcher state: project/, raw/, gdpatch/, config.json
 ```
 
@@ -53,13 +55,36 @@ libssl-dev libayatana-appindicator3-dev librsvg2-dev`.
 ## Conventions
 
 - Keep `core` GUI-free; all Tauri code stays in `src-tauri`.
+- **Tauri v2 permissions**: window actions (minimize/maximize/close/startDragging)
+  and the file dialog only work if granted in `src-tauri/capabilities/default.json`
+  (`core:window:allow-*`, `dialog:allow-open`). Without them the JS calls are
+  silently denied — v0.1.1 shipped with dead window buttons because of exactly this.
 - Frontend is plain HTML/CSS/JS on `window.__TAURI__` globals (`withGlobalTauri`).
   No bundler, no npm — keep it that way.
 - Long-running work goes on `std::thread` and reports progress by emitting
   events (`decompile-log`, `decompile-done`, `modlog`, `mod-installed`,
-  `launch-log`, `launch-done`); commands return quickly.
+  `tools-log`, `launch-log`, `launch-done`); commands return quickly.
 - UI errors surface as `warn` banners via `get_status`; Rust errors are
   `Result<_, String>` with user-readable messages.
+
+## Visual design — direct port of the game's chrome
+
+The UI is a faithful port of the in-game window system, built from the
+decompiled project (kept in `data/project`, do not commit its assets wholesale —
+the chrome set below is the sanctioned extract):
+
+- `features/windows/_shared/window_control.tscn` — window anatomy:
+  17px 9-slice `window_border_outer.png` frame, `#282828` interior, 28px title
+  bar (icon + 4px gap + white bottom-aligned title, image buttons hugging the
+  top edge: Minimize 20×18, Maximize 16×18, X 43×18, normal/hover/pressed),
+  4px `window_border_inner.png` frame around content, +8/+8 drop shadow
+- `ui/windows_screen/windows_screen.tscn` — 48px taskbar, translucent
+  `menu_button.png` strip @ 49% alpha, right-aligned 48×48 icon buttons
+- `ui/_shared/themes/window_theme.tres` — Arimo font, periwinkle `#9696FF`
+  text with 1px `#D8D8D8` outline, content panels `#3A3A5D`
+
+Chrome assets live in `src/assets/chrome/`; change them only to track a new
+game build's art.
 
 ## Mod repo contract
 
