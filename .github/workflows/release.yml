@@ -92,8 +92,9 @@ jobs:
                Proton (GE-Proton included) — detected automatically.
 
             ### Mod repo
-            Default index: https://github.com/MrTheDerpier/SNAPTIC-modloader-mods
-            (paste its raw `index.json` URL into the Mods window).
+            The launcher ships with https://github.com/MrTheDerpier/SNAPTIC-modloader-mods
+            as its default mod index (raw.githubusercontent.com) — nothing to
+            configure. Set any other index URL in the Mods window.
           files: |
             target/release/bundle/deb/*.deb
             target/release/bundle/appimage/*.AppImage

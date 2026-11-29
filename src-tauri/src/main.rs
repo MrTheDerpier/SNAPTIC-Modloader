@@ -167,10 +167,11 @@ fn launch(app: AppHandle, modded: bool) -> Result<(), String> {
         .game_path
         .ok_or("no game path set")?;
     std::thread::spawn(move || {
-        let mut on_line = |line: &str| {
-            let _ = app.emit("launch-log", line);
+        let emit_app = app.clone();
+        let on_line = move |line: &str| {
+            let _ = emit_app.emit("launch-log", line);
         };
-        let result = core::launch::launch_and_watch(&exe, modded, &mut on_line);
+        let result = core::launch::launch_and_watch(&exe, modded, on_line);
         let payload = match result {
             Ok(r) => serde_json::json!({ "ok": true, "runner": r.runner, "modded": r.modded }),
             Err(e) => serde_json::json!({ "ok": false, "error": e }),

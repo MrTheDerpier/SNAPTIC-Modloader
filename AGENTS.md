@@ -64,6 +64,13 @@ libssl-dev libayatana-appindicator3-dev librsvg2-dev`.
 - Long-running work goes on `std::thread` and reports progress by emitting
   events (`decompile-log`, `decompile-done`, `modlog`, `mod-installed`,
   `tools-log`, `launch-log`, `launch-done`); commands return quickly.
+  **`launch-log` streams the game's own console** (piped stdout/stderr under
+  Wine/Proton) — GDPatch and mod `[anon_color]` prints/errors land in the
+  launcher's Output window live. Keep that pipe; it is the only way users can
+  see why a mod didn't load.
+- The launcher ships with the GitHub raw `index.json` of
+  MrTheDerpier/SNAPTIC-modloader-mods as its **default repo** (see
+  `paths::DEFAULT_REPO_URL`); debug builds prefer a local checkout.
 - UI errors surface as `warn` banners via `get_status`; Rust errors are
   `Result<_, String>` with user-readable messages.
 
@@ -76,15 +83,18 @@ the chrome set below is the sanctioned extract):
 - `features/windows/_shared/window_control.tscn` — window anatomy. **Decoding
   the textures proved the "borders" are four corner ornaments only**
   (`window_border_outer.png` has a fully transparent middle; the 512×512
-  `window_mockup.png` is transparent except corner marks), and the visible
-  window fill is the content ColorRect **#3A3A5D**. Render corners as four
-  positioned background images over the fill — **never `border-image`**,
-  whose slices at ≥ half the texture are degenerate and render as opaque
-  blocks (v0.1.2 shipped that bug). Title bar: 28px, icon + 4px gap + white
-  bottom-aligned Arimo title, image buttons hugging the top edge
-  (Minimize 20×18, Maximize 16×18, X 43×18, normal/hover/pressed states).
-  Inner frame = `window_border_inner.png` glyphs at the content corners.
-  Drop shadow: hard +8/+8, 50% black.
+  `window_mockup.png` is transparent except corner marks), and v0.1.3's field
+  test confirmed the composition: the window is a **TRANSPARENT ~17px rim**
+  (the title bar floats over the scene — no background strip), the navy
+  **#3A3A5D** is the **inset content slab** (16px sides / 28px top), and the
+  in-game shadow panel is `visible=false` — we ship a hard +8/+8 shadow on
+  the slab anyway (user preference). Render corners as four positioned
+  background images over TRANSPARENT window backgrounds — **never
+  `border-image`** (degenerate slices render as opaque blocks) and never
+  paint the whole window with one fill. **No text outlines** (removed on
+  request). Title bar: 28px, icon + white Arimo title, image buttons hugging
+  the top edge (Min 20×18, Max 16×18, X 43×18). Inner frame =
+  `window_border_inner.png` glyphs at the slab corners.
 - `ui/windows_screen/windows_screen.tscn` — 48px taskbar, translucent
   `menu_button.png` strip @ 49% alpha (cropped to `taskbar_strip.png`),
   right-aligned 48×48 icon buttons with corner ornaments + dim-on-hover

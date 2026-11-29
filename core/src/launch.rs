@@ -202,12 +202,16 @@ pub struct LaunchResult {
 }
 
 /// Launch the game. Blocks until the game exits, then cleans up any staging.
-/// Run it on a background thread; `on_line` gets the runner description.
+/// The game's console (stdout/stderr, incl. Wine/GDScript/GDPatch output) is
+/// streamed to `on_line` live, so mod errors are visible in the launcher.
 pub fn launch_and_watch(
     exe: &str,
     modded: bool,
-    on_line: &mut dyn FnMut(&str),
+    on_line: impl Fn(&str) + Send + Sync + 'static,
 ) -> Result<LaunchResult, String> {
+    use std::io::BufRead;
+    use std::sync::mpsc;
+
     let exe_path = PathBuf::from(exe);
     if !exe_path.is_file() {
         return Err(format!("game exe not found: {exe}"));
@@ -238,11 +242,42 @@ pub fn launch_and_watch(
 
     on_line(&format!("launching via {runner_kind}, modded={modded}"));
 
+    // pipe the game console so mod/GDPatch output is visible in the launcher
+    cmd.stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("failed to start game: {e}"))?;
     let pid = child.id();
-    let _ = child.wait(); // the game owns the process until exit
+
+    let (tx, rx) = mpsc::channel::<String>();
+    let mut readers = Vec::new();
+    if let Some(out) = child.stdout.take() {
+        let tx = tx.clone();
+        readers.push(std::thread::spawn(move || {
+            for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
+                let _ = tx.send(line);
+            }
+        }));
+    }
+    if let Some(err) = child.stderr.take() {
+        let tx = tx.clone();
+        readers.push(std::thread::spawn(move || {
+            for line in std::io::BufReader::new(err).lines().map_while(Result::ok) {
+                let _ = tx.send(line);
+            }
+        }));
+    }
+    drop(tx); // readers keep their clones; the channel closes when they finish
+
+    // live-stream the console while the game runs
+    while let Ok(line) = rx.recv() {
+        on_line(&line);
+    }
+    for t in readers {
+        let _ = t.join();
+    }
+
+    let _ = child.wait();
     if modded {
         restore_vanilla(exe)?;
         on_line("game exited — restored vanilla game folder");

@@ -1,14 +1,17 @@
 /* ============================================================
    SNAPTIC Modloader — DIRECT PORT of the in-game window chrome
-   Source: features/windows/_shared/window_control.tscn,
-   ui/windows_screen/{windows_screen,taskbar_icon}.tscn,
-   ui/_shared/themes/window_theme.tres (Arimo, periwinkle text)
+   Source: features/windows/_shared/window_control.tscn +
+   decoded texture evidence (v0.1.3 field test):
 
-   Rendering truth (verified by decoding the textures): the game's
-   "borders" are four corner ornaments only — window_border_outer.png
-   has a fully transparent middle — and the visible window fill is the
-   content ColorRect #3A3A5D. Never use CSS border-image for these:
-   slices at half the texture are degenerate and render as blocks.
+   The game's window = a TRANSPARENT ~17px rim with claw-corner
+   ornaments (window_border_outer.png is 4 corner marks, fully
+   transparent middle; title bar floats over the scene), plus an
+   inset navy #3A3A5D content slab (the ColorRect + inner glyphs).
+   The in-game shadow panel is visible=false — we give the slab a
+   hard +8/+8 shadow anyway (field-tested preference).
+
+   NEVER use CSS border-image for these textures: slices at half
+   the texture are degenerate and render as opaque blocks.
    ============================================================ */
 
 @font-face {
@@ -17,11 +20,10 @@
 }
 
 :root {
-  --win-bg: #3a3a5d;      /* content ColorRect (0.229, 0.228, 0.364) */
-  --body: #282828;        /* StyleBoxFlat_wh5ia */
-  --ink: #9696ff;         /* Label font_color (0.588, 0.588, 1) */
-  --outline: #d8d8d8;      /* Label font_outline_color */
-  --title: #ffffff;       /* Title RichTextLabel default_color */
+  --slab: #3a3a5d;       /* content ColorRect (0.229, 0.228, 0.364) */
+  --slab-dark: #32324f;  /* cards / buttons on the slab */
+  --ink: #9696ff;        /* Label font_color (0.588, 0.588, 1) */
+  --title: #ffffff;      /* Title RichTextLabel default_color */
   --term: #17171f;
   --line: #4a4a77;
 }
@@ -31,30 +33,23 @@ html, body { height: 100%; overflow: hidden; }
 
 body {
   display: flex; flex-direction: column;
-  /* window body + the four corner ornaments, exactly like the game composes them */
+  /* transparent chrome: claw marks at the app corners, nothing else */
   background:
     url("assets/chrome/corner-tl.png") left top no-repeat,
     url("assets/chrome/corner-tr.png") right top no-repeat,
     url("assets/chrome/corner-bl.png") left bottom no-repeat,
     url("assets/chrome/corner-br.png") right bottom no-repeat,
-    var(--win-bg);
+    transparent;
   font: 12px/1.45 "Arimo", Tahoma, sans-serif;
   color: var(--ink);
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* text outline like the theme's outline_size 1 */
-.outl, .v, .k, .modrow, .warn, #boot-text, .glyph {
-  text-shadow:
-    -1px 0 0 var(--outline), 1px 0 0 var(--outline),
-    0 -1px 0 var(--outline), 0 1px 0 var(--outline);
-}
-
 .spacer { flex: 1; }
 .hidden { display: none !important; }
 
-/* ---------- real title bar (28px, buttons hug the top like the game) ---------- */
+/* ---------- real title bar: floats transparent, like the game ---------- */
 #titlebar {
   height: 28px; flex: 0 0 28px;
   display: flex; align-items: flex-end;
@@ -63,12 +58,13 @@ body {
 #move-area {
   flex: 1; height: 28px;
   display: flex; align-items: flex-end; gap: 4px;
-  padding: 0 0 2px 2px;
+  padding: 0 0 2px 4px;
   cursor: default;
 }
 #titlebar-logo { height: 14px; max-width: 110px; object-fit: contain; }
 #titlebar-text {
   color: var(--title); font-size: 11px; letter-spacing: .2px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.55);
   padding-bottom: 1px;
 }
 #titlebar-btns {
@@ -99,7 +95,7 @@ body {
     #10141f;
 }
 
-/* ---------- in-app windows: the WindowControl port ---------- */
+/* ---------- in-app windows: transparent rim + floating chrome + navy slab ---------- */
 .appwin {
   position: absolute; min-width: 280px;
   background:
@@ -107,26 +103,28 @@ body {
     url("assets/chrome/corner-tr.png") right top no-repeat,
     url("assets/chrome/corner-bl.png") left bottom no-repeat,
     url("assets/chrome/corner-br.png") right bottom no-repeat,
-    var(--win-bg);
-  box-shadow: 8px 8px 0 rgba(0, 0, 0, .5);   /* the game's +8/+8 shadow */
+    transparent;
   display: flex; flex-direction: column;
 }
 #win-main { left: 14px; top: 10px; width: 470px; }
 #win-mods { left: 512px; top: 10px; width: 470px; max-height: calc(100% - 24px); }
 #win-log  { left: 14px; top: 300px; width: 430px; }
 
+/* the floating title bar — transparent rim, exactly like the game */
 .appwin-title {
   height: 28px; flex: 0 0 28px;
   display: flex; align-items: flex-end; gap: 4px;
-  padding: 0 0 2px 2px;
+  padding: 0 0 2px 4px;
   position: relative; cursor: default;
 }
 .appwin-title span:last-of-type {
   color: var(--title); font-size: 11px; padding-bottom: 1px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.55);
 }
 .winicon { height: 14px; max-width: 16px; object-fit: contain; }
 .winicon.glyph {
   color: var(--title); font-size: 10px; line-height: 14px; height: 14px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.55);
 }
 .appwin-btns {
   position: absolute; top: 0; right: 0;
@@ -143,7 +141,7 @@ body {
 .appwin-min:active { background-image: url("assets/chrome/Minimize/pressed.png"); }
 .appwin-x:active   { background-image: url("assets/chrome/X/pressed.png"); }
 
-/* content area: the game's inner frame = tiny glyphs at the corners */
+/* the content slab: inset navy panel with the hard offset shadow */
 .appwin-body {
   flex: 1; overflow: auto;
   margin: 0 16px 16px;
@@ -153,13 +151,14 @@ body {
     url("assets/chrome/window_border_inner.png") right top no-repeat,
     url("assets/chrome/window_border_inner.png") left bottom no-repeat,
     url("assets/chrome/window_border_inner.png") right bottom no-repeat,
-    transparent;
+    var(--slab);
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, .5);
 }
 .collapsed .appwin-body { display: none; }
 
-/* ---------- content, in the game's palette ---------- */
+/* ---------- content ---------- */
 .content-panel {
-  background: var(--body);
+  background: var(--slab-dark);
   padding: 8px 10px; margin-bottom: 10px;
 }
 .row { display: flex; gap: 10px; padding: 2px 0; }
@@ -172,22 +171,21 @@ body {
 .gbtn {
   font: 12px/1.2 "Arimo", Tahoma, sans-serif;
   color: var(--ink);
-  background: var(--body);
+  background: var(--slab-dark);
   border: 1px solid var(--line);
-  box-shadow: inset 1px 1px 0 #52527d, inset -1px -1px 0 #20203a;
   padding: 6px 10px; cursor: pointer;
 }
 .gbtn:hover { filter: brightness(1.25); }
 .gbtn:active { filter: brightness(0.75); }
 .gbtn:disabled { color: #6a6a90; cursor: default; filter: none; }
 .gbtn.big { flex: 1; padding: 10px; font-size: 13px; }
-.gbtn.mod { background: #34344f; }
+.gbtn.mod { background: #2f2f52; }
 .gbtn.mid { flex: 1; padding: 8px; }
 .gbtn.tiny { padding: 4px 8px; font-size: 11px; }
 
 #env-warn { margin-top: 8px; }
 .warn {
-  background: var(--body); color: var(--ink);
+  background: var(--slab-dark); color: var(--ink);
   padding: 6px 8px; margin-top: 6px;
 }
 
@@ -202,7 +200,7 @@ body {
 
 #mods-list { overflow: auto; }
 .modrow {
-  background: var(--body);
+  background: var(--slab-dark);
   padding: 8px 10px; margin-bottom: 8px;
 }
 .modrow .top { display: flex; align-items: baseline; gap: 8px; }
@@ -212,7 +210,7 @@ body {
 .modrow .ctl { display: flex; gap: 6px; }
 .tag {
   display: inline-block; padding: 0 6px; margin-left: 6px;
-  font-size: 10px; background: #34344f; color: var(--ink);
+  font-size: 10px; background: #2f2f52; color: var(--ink);
 }
 .state-on { color: #8ce8a4; font-weight: bold; }
 .state-off { color: #7c7cc0; }
@@ -262,7 +260,7 @@ body {
     url("assets/chrome/corner-tr.png") right top no-repeat,
     url("assets/chrome/corner-bl.png") left bottom no-repeat,
     url("assets/chrome/corner-br.png") right bottom no-repeat,
-    var(--body);
+    var(--slab-dark);
   display: flex; align-items: center; justify-content: center;
 }
 .taskbtn:hover { filter: brightness(0.77); }   /* the game's gray hover modulate */

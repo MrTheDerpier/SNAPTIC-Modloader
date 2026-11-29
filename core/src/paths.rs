@@ -71,19 +71,30 @@ pub fn save_config(cfg: &Config) -> Result<(), String> {
     fs::write(p, s).map_err(|e| e.to_string())
 }
 
-/// Default mod repo: the hosted manifest (raw file, not the HTML page),
-/// falling back to a local checkout if present.
+/// The mod repo this launcher ships with — a raw file, not the HTML page.
+pub const DEFAULT_REPO_URL: &str =
+    "https://raw.githubusercontent.com/MrTheDerpier/SNAPTIC-modloader-mods/main/index.json";
+
+/// The pre-0.1.3 placeholder; silently migrated to the real default.
+const LEGACY_PLACEHOLDER: &str = "https://example.com/SNAPTIC-modloader-mods/index.json";
+
+/// Effective repo: user-set URL → (dev builds only) a local checkout → the
+/// shipped GitHub raw default. Release builds need zero configuration.
 pub fn effective_repo_url(cfg: &Config) -> String {
-    if let Some(u) = &cfg.repo_url {
-        if !u.trim().is_empty() {
-            return u.clone();
+    if let Some(u) = cfg.repo_url.as_deref() {
+        let u = u.trim();
+        if !u.is_empty() && u != LEGACY_PLACEHOLDER {
+            return u.to_string();
         }
     }
-    let local = Path::new("/home/cohen/games/SNAPTIC-modloader-mods/index.json");
-    if local.exists() {
-        return format!("file://{}", local.display());
+    #[cfg(debug_assertions)]
+    {
+        let local = Path::new("/home/cohen/games/SNAPTIC-modloader-mods/index.json");
+        if local.exists() {
+            return format!("file://{}", local.display());
+        }
     }
-    "https://raw.githubusercontent.com/MrTheDerpier/SNAPTIC-modloader-mods/main/index.json".to_string()
+    DEFAULT_REPO_URL.to_string()
 }
 
 /// `true` if the game has already been decompiled into the launcher's data dir.
